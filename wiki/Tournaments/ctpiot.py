@@ -88,6 +88,10 @@ def collect_data(tournament):
     #print(os.listdir(f'{tournament}'))
     instalments = [f for f in os.listdir(f'{tournament}') if '.' not in f]
     
+    if tournament == 'CWC':
+        # wasn't country-based
+        instalments.remove('1')
+    
     if tournament == 'MWC':
         instalments.remove('2014')
         with open('MWC/2014/en.md', encoding='utf-8') as t:
