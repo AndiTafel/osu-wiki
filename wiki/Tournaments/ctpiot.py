@@ -2,11 +2,13 @@ import os
 
 TOURNAMENTS_PATH = ''
 
+flags = {}
+
 def official_tournaments():
     return ['OWC', 'TWC', 'CWC', 'MWC']
 
 def exclude_countries():
-    return ['Argentina/Colombia', 'Austria - Germany', 'Czech Republic/Poland', 'Denmark-Norway', 'El Salvador-Venezuela', 'Italy-Netherlands', 'Russian Federation/Ukraine']
+    return ['Argentina/Colombia', 'Austria - Germany', 'Brazil-Chile', 'Czech Republic/Poland', 'Denmark-Norway', 'El Salvador-Venezuela', 'Italy-Netherlands', 'Russian Federation/Ukraine']
 
 def read_line_in_table(line):
     return [s.strip() for s in line.split('|') if len(s) > 0]
@@ -19,6 +21,11 @@ def collect_data_all(tournaments):
     for tournament in tournaments:
         data.append([tournament, collect_data(tournament)])
     return data
+
+def instalment_to_file_or_something_like_that(tournament, instalment):
+    if tournament == 'MWC' and ('2014' in instalment or '2015' in instalment):
+        return instalment[:4]
+    return instalment
 
 def get_instalments(tournament: str, files=False) -> list:
     instalments = [file for file in os.listdir(TOURNAMENTS_PATH + f'{tournament}') if '.' not in file]
@@ -83,6 +90,9 @@ def collect_new(tournament: str) -> list:
                         data[country] = [instalment_name]
                     elif instalment_name not in data[country]:
                         data[country].append(instalment_name)
+                    
+                    if country not in flags:
+                        flags[country] = read_line_in_table(row)[0] # TODO called twice
     
     return data
 
@@ -93,7 +103,7 @@ def extract_tables(file, header, limit=0):
     
     with open(file, encoding='utf-8') as t:
         for line in t.readlines():
-            if line[:-1] == header:
+            if line == header + '\n':
                 table = True
             
             if not line.startswith('|'):
@@ -154,10 +164,26 @@ def generate_new(tournament, data):
     columns = '| :-- |'
     total = '| **Total** |'
     
-    for instalment in get_instalments(tournament):
-        header += f' [instalment](/wiki/Tournaments/{tournament}/{instalment}) |'
+    instalments = get_instalments(tournament)
+    
+    for instalment in instalments:
+        link = f'/wiki/Tournaments/{tournament}/{instalment_to_file_or_something_like_that(tournament, instalment)}'
+        header += f' [{instalment}]({link}) |'
         columns += ' :-: |'
-        total += f' ? |'
+        total += f' {len([country for country in data if instalment in data[country]])} |'
+    
+    table.append(header + '\n')
+    table.append(columns + '\n')
+    
+    for country in sorted(data):
+        row = f'| {flags[country]} {country} |'
+        for instalment in instalments:
+            row += ' ![][true] |' if instalment in data[country] else ' ![][false] |'
+        table.append(row + '\n')
+    
+    table.append(total + '\n')
+    
+    return table
 
 def generate_table(tournament_data):
     table = []
@@ -267,6 +293,37 @@ def collect_data(tournament):
     tournament_data.sort()
     return tournament_data
 
+def write_new(all_data):
+    article = TOURNAMENTS_PATH + 'Countries_that_participated_in_osu!_tournaments'
+    
+    original = []
+    with open(article + '/en.md', encoding='utf-8') as f:
+        original = f.readlines()
+    
+    new = []
+    
+    # 0 = before ranking tables, 1 = general ranking, 2 = in between, 3 = osu! ranking, etc.
+    state = 0
+    
+    for line in original:
+        # even state = not in table
+        if state%2 == 0 and '| Country |' in line:
+            state += 1
+            if state < 10:
+                print('TODO (ranking)')
+            else:
+                i = int((state - 1)/2 - 5) # game mode
+                key = list(all_data)[i]
+                new.extend(generate_new(key, all_data[key]))
+        if state%2 != 0 and not line.startswith('|'):
+            state += 1
+        
+        if state%2 == 0:
+            new.append(line)
+    
+    with open(article + '/en2.md', 'w', encoding='utf-8') as f:
+        f.writelines(new)
+
 def write_data(all_data):
     original = []
     with open('C:\\Users\\Tobias Retzlaff\\Downloads\\en.md', encoding='utf-8') as f:
@@ -348,15 +405,56 @@ for l in L2:
 
 
 #write_data([d[1] for d in collect_data_all(official_tournaments())])
-
+'''
 for t in official_tournaments():
     #print(get_instalments(t))
-    print(collect_new(t))
+    #print(collect_new(t))
     i = 1
     #d = collect_data(t)
     #print(d)
 
 #collect_new('MWC')
+
+T = generate_new('MWC', collect_new('MWC'))
+
+for l in T:
+    print (l)
+
+for l in T:
+    if read_line_in_table(l)[17].startswith('![][true]'):
+        print(read_line_in_table(l)[0])
+
+for t in official_tournaments():
+    print(generate_new(t, collect_new(t))[-1])
+'''
+
+
+all_data = {}
+
+for tournament in official_tournaments():
+    all_data[tournament] = collect_new(tournament)
+
+write_new(all_data)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
