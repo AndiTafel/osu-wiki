@@ -1,5 +1,7 @@
 import os
 
+TOURNAMENTS_PATH = ''
+
 def official_tournaments():
     return ['OWC', 'TWC', 'CWC', 'MWC']
 
@@ -18,14 +20,109 @@ def collect_data_all(tournaments):
         data.append([tournament, collect_data(tournament)])
     return data
 
+def get_instalments(tournament: str, files=False) -> list:
+    instalments = [file for file in os.listdir(TOURNAMENTS_PATH + f'{tournament}') if '.' not in file]
+    
+    if tournament not in official_tournaments():
+        return instalments
+    
+    if tournament == 'MWC':
+        if not files:
+            # 2014 was split into 4K and 7K, 2015 only had 4K
+            for instalment in ['2014', '2015']:
+                instalments.remove(instalment)
+        
+        # 7K world cups take place before 4K
+        instalments.sort(key=lambda i: (i[:4], '4K' in i))
+        
+        if not files:
+            # except for MWC 2014
+            for instalment in ['2015_4K', '2014_7K', '2014_4K']:
+                instalments.insert(0, instalment)
+        
+        return instalments
+    
+    instalments.sort(key=lambda instalment: int(instalment))
+    
+    if tournament == 'CWC':
+        # wasn't country-based, therefore omitted from this article
+        instalments.remove('1')
+    
+    if tournament == 'TWC':
+        instalments.remove('3')
+        instalments.insert(2, '3')
+    
+    return instalments
+
+def collect_new(tournament: str) -> list:
+    if tournament not in official_tournaments():
+        print('Unsupported tournament')
+        return
+    
+    instalments = get_instalments(tournament, files=True)
+    
+    data = {}
+    
+    for instalment in instalments:
+        file = TOURNAMENTS_PATH + f'{tournament}/{instalment}/en.md'
+        participants_tables = extract_tables(file, '|  | Country | Members |', limit=2)
+        
+        for i in range(1):
+            participants = participants_tables[i][2:]
+            
+            instalment_name = instalment
+            if tournament == 'MWC':
+                instalment_name = instalment_name.replace('2014', '2014_4K').replace('2015', '2015_4K')
+            if i == 1:
+                instalment_name = '2014_7K'
+            
+            for row in participants:
+                country = clean_up_country(read_line_in_table(row)[1])
+                if country not in exclude_countries():
+                    if country not in data:
+                        data[country] = [instalment_name]
+                    elif instalment_name not in data[country]:
+                        data[country].append(instalment_name)
+    
+    return data
+
+def extract_tables(file, header, limit=0):
+    tables = []
+    table_rows = []
+    table = False
+    
+    with open(file, encoding='utf-8') as t:
+        for line in t.readlines():
+            if line[:-1] == header:
+                table = True
+            
+            if not line.startswith('|'):
+                table = False
+                
+                if len(table_rows) > 0:
+                    tables.append(table_rows)
+                    if len(tables) == limit:
+                        break
+                
+                table_rows = []
+            
+            if table:
+                table_rows.append(line)
+    
+    return tables
+
 def clean_up_country(country):
     country = country.replace('*', '')
+    
     if country.endswith(' A') or country.endswith(' B') or country.endswith(' C'):
         country = country[:-2]
+    
     if country == 'Türkiye':
         country = 'Turkey'
+    
     if country == 'Czech Republic':
         country = 'Czechia'
+    
     return country
 
 def by_country(tournament_data):
@@ -49,6 +146,18 @@ def by_country(tournament_data):
     
     countries.sort(key=lambda e : e[1])
     return countries
+
+def generate_new(tournament, data):
+    table = []
+    
+    header = '| Country |'
+    columns = '| :-- |'
+    total = '| **Total** |'
+    
+    for instalment in get_instalments(tournament):
+        header += f' [instalment](/wiki/Tournaments/{tournament}/{instalment}) |'
+        columns += ' :-: |'
+        total += f' ? |'
 
 def generate_table(tournament_data):
     table = []
@@ -110,6 +219,8 @@ def collect_data(tournament):
                     #print('the line is: ' + l)
                     flag = read_line_in_table(l)[0]
                     country = clean_up_country(read_line_in_table(l)[1])
+                    if country in exclude_countries():
+                        print(tournament + '2014 ' + country)
                     if country not in exclude_countries():
                         if s == 1:
                             countries4K.append([flag, country])
@@ -140,6 +251,8 @@ def collect_data(tournament):
                     #print(l)
                     flag = read_line_in_table(l)[0] # TODO function called twice
                     country = clean_up_country(read_line_in_table(l)[1])
+                    if country in exclude_countries():
+                        print(tournament + instalment + ' ' + country)
                     if country not in exclude_countries() and [flag, country] not in countries:
                         countries.append([flag, country])
         name = instalment.replace('_', ' ')
@@ -234,11 +347,16 @@ for l in L2:
 '''
 
 
-write_data([d[1] for d in collect_data_all(official_tournaments())])
+#write_data([d[1] for d in collect_data_all(official_tournaments())])
 
+for t in official_tournaments():
+    #print(get_instalments(t))
+    print(collect_new(t))
+    i = 1
+    #d = collect_data(t)
+    #print(d)
 
-
-
+#collect_new('MWC')
 
 
 
