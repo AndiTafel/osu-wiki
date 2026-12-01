@@ -8,7 +8,7 @@ def official_tournaments():
     return ['OWC', 'TWC', 'CWC', 'MWC']
 
 def exclude_countries():
-    return ['Argentina/Colombia', 'Austria - Germany', 'Brazil-Chile', 'Czech Republic/Poland', 'Denmark-Norway', 'El Salvador-Venezuela', 'Italy-Netherlands', 'Russian Federation/Ukraine']
+    return ['Argentina/Colombia', 'Austria - Germany', 'Brazil-Chile', 'Czech Republic/Poland', 'Denmark-Norway', 'El Salvador-Venezuela', 'half manual player team', 'Italy-Netherlands', 'Russian Federation/Ukraine', 'TBD']
 
 def read_line_in_table(line):
     return [s.strip() for s in line.split('|') if len(s) > 0]
@@ -40,7 +40,7 @@ def get_instalments(tournament: str, files=False) -> list:
                 instalments.remove(instalment)
         
         # 7K world cups take place before 4K
-        instalments.sort(key=lambda i: (i[:4], '4K' in i))
+        instalments.sort(key=lambda instalment: (instalment[:4], '4K' in instalment))
         
         if not files:
             # except for MWC 2014
@@ -75,7 +75,7 @@ def collect_new(tournament: str) -> list:
         participants_tables = extract_tables(file, '|  | Country | Members |', limit=2)
         
         for i in range(len(participants_tables)):
-            participants = participants_tables[i][2:]
+            participants = participants_tables[i]
             
             instalment_name = instalment
             if tournament == 'MWC':
@@ -96,6 +96,35 @@ def collect_new(tournament: str) -> list:
     
     return data
 
+def collect_placements():
+    tables = extract_tables(TOURNAMENTS_PATH + 'en.md', '| Name | Start | End | ![Gold crown][GCrown] | ![Silver crown][SCrown] | ![Bronze crown][BCrown] |', limit=4)
+    all_data = []
+    
+    total = {}
+    
+    for table in tables:
+        data = {}
+        
+        for row in table:
+            row = read_line_in_table(row)
+            for i in range(3):
+                country = clean_up_country(row[i+3])
+                if any(country.endswith(c) for c in exclude_countries()):
+                    continue
+                if country not in data:
+                    data[country] = [0, 0, 0]
+                data[country][i] += 1
+                if country not in total:
+                    total[country] = [0, 0, 0]
+                total[country][i] += 1
+        
+        all_data.append(data)
+    
+    all_data.insert(0, total)
+    
+    return all_data
+                
+
 def extract_tables(file, header, limit=0):
     tables = []
     table_rows = []
@@ -110,7 +139,7 @@ def extract_tables(file, header, limit=0):
                 table = False
                 
                 if len(table_rows) > 0:
-                    tables.append(table_rows)
+                    tables.append(table_rows[2:])
                     if len(tables) == limit:
                         break
                 
@@ -182,6 +211,20 @@ def generate_new(tournament, data):
         table.append(row + '\n')
     
     table.append(total + '\n')
+    
+    return table
+
+def generate_ranking_table(data):
+    table = ['| Rank | Country | ![][GCrown] | ![][SCrown] | ![][BCrown] |\n', '| :-: | :-- | :-: | :-: | :-: |\n']
+    n = 1
+    
+    for country in sorted(data, key=lambda c: [-i for i in data[c]]):
+        row = f'| {n} | {country} |'
+        for i in range(3):
+            j = data[country][i]
+            row += f' {j if j > 0 else str()} |'
+        n += 1
+        table.append(row + '\n')
     
     return table
 
@@ -293,7 +336,7 @@ def collect_data(tournament):
     tournament_data.sort()
     return tournament_data
 
-def write_new(all_data):
+def write_new(all_data, ranking_data):
     article = TOURNAMENTS_PATH + 'Countries_that_participated_in_osu!_tournaments'
     
     original = []
@@ -310,7 +353,8 @@ def write_new(all_data):
         if state%2 == 0 and '| Country |' in line:
             state += 1
             if state < 10:
-                print('TODO (ranking)')
+                i = int((state - 1)/2) # game mode/total
+                new.extend(generate_ranking_table(ranking_data[i]))
             else:
                 i = int((state - 1)/2 - 5) # game mode
                 key = list(all_data)[i]
@@ -429,21 +473,37 @@ for t in official_tournaments():
 '''
 
 
+
+
 all_data = {}
 
 for tournament in official_tournaments():
     all_data[tournament] = collect_new(tournament)
 
-write_new(all_data)
+write_new(all_data, collect_placements())
 
 
+'''
+all_data = collect_placements()
 
+#for country in all_data[0]:
+#    print(country + ': ' + str(all_data[0][country]))
 
+print()
 
+L = sorted(all_data[0], key=lambda c:all_data[0][c])
 
+L.reverse()
 
+for country in sorted(all_data[0], key=lambda c:[-x for x in all_data[0][c]]):
+    print(country + ': ' + str(all_data[0][country]))
 
+print()
 
+for country in L:
+    print(country + ': ' + str(all_data[0][country]))
+
+'''
 
 
 
