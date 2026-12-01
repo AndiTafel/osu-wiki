@@ -74,7 +74,7 @@ def collect_new(tournament: str) -> list:
         file = TOURNAMENTS_PATH + f'{tournament}/{instalment}/en.md'
         participants_tables = extract_tables(file, '|  | Country | Members |', limit=2)
         
-        for i in range(1):
+        for i in range(len(participants_tables)):
             participants = participants_tables[i][2:]
             
             instalment_name = instalment
@@ -321,7 +321,7 @@ def write_new(all_data):
         if state%2 == 0:
             new.append(line)
     
-    with open(article + '/en2.md', 'w', encoding='utf-8') as f:
+    with open(article + '/en.md', 'w', encoding='utf-8') as f:
         f.writelines(new)
 
 def write_data(all_data):
