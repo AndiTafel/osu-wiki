@@ -4,25 +4,25 @@ TOURNAMENTS_PATH = ''
 OFFICIAL_TOURNAMENTS = ['OWC', 'TWC', 'CWC', 'MWC']
 COUNTRIES_TO_EXCLUDE = ['Argentina/Colombia', 'Austria - Germany', 'Brazil-Chile', 'Czech Republic/Poland', 'Denmark-Norway', 'El Salvador-Venezuela', 'Italy-Netherlands', 'Russian Federation/Ukraine', 'TBD']
 
+
 def read_table_row(line):
     return [s.strip() for s in line.split('|') if len(s) > 0]
 
-def get_instalments(tournament, files=False):
+
+def get_instalments(tournament):
     instalments = [file for file in os.listdir(TOURNAMENTS_PATH + tournament) if '.' not in file]
     
     if tournament == 'MWC':
-        if not files:
-            # 2014 was split into 4K and 7K, 2015 only had 4K
-            for instalment in ['2014', '2015']:
-                instalments.remove(instalment)
+        # 2014 was split into 4K and 7K, 2015 only had 4K
+        for instalment in ['2014', '2015']:
+            instalments.remove(instalment)
         
         # 7K world cups take place before 4K
         instalments.sort(key=lambda instalment: (instalment[:4], '4K' in instalment))
         
-        if not files:
-            # except for MWC 2014
-            for instalment in ['2015_4K', '2014_7K', '2014_4K']:
-                instalments.insert(0, instalment)
+        # except for MWC 2014
+        for instalment in ['2015_4K', '2014_7K', '2014_4K']:
+            instalments.insert(0, instalment)
         
         return instalments
     
@@ -38,22 +38,28 @@ def get_instalments(tournament, files=False):
     
     return instalments
 
+
+def instalment_to_directory(tournament, instalment):
+    if tournament == 'MWC' and ('2014' in instalment or '2015' in instalment):
+        return f'{tournament}/{instalment[:4]}'
+    return f'{tournament}/{instalment}'
+
+
 def get_participations(tournament):
-    instalments = get_instalments(tournament, files=True)
     country_participations = {}
     
-    for instalment in instalments:
-        file = TOURNAMENTS_PATH + f'{tournament}/{instalment}/en.md'
+    for instalment in get_instalments(tournament):
+        if instalment == '2014_7K':
+            continue
+        
+        file = TOURNAMENTS_PATH + f'{instalment_to_directory(tournament, instalment)}/en.md'
         participants_tables = extract_tables(file, '|  | Country | Members |', limit=2)
         
         for i in range(len(participants_tables)):
-            participants = participants_tables[i]
-            
-            instalment_name = instalment
-            if tournament == 'MWC':
-                instalment_name = instalment_name.replace('2014', '2014_4K').replace('2015', '2015_4K')
             if i == 1:
-                instalment_name = '2014_7K'
+                instalment = '2014_7K'
+            
+            participants = participants_tables[i]
             
             for line in participants:
                 row = read_table_row(line)
@@ -66,11 +72,12 @@ def get_participations(tournament):
                 country_with_flag = f'{flag} {country}'
                 
                 if country_with_flag not in country_participations:
-                    country_participations[country_with_flag] = [instalment_name]
-                elif instalment_name not in country_participations[country_with_flag]:
-                    country_participations[country_with_flag].append(instalment_name)
+                    country_participations[country_with_flag] = [instalment]
+                elif instalment not in country_participations[country_with_flag]:
+                    country_participations[country_with_flag].append(instalment)
     
     return country_participations
+
 
 def get_placements():
     tables = extract_tables(TOURNAMENTS_PATH + 'en.md', '| Name | Start | End | ![Gold crown][GCrown] | ![Silver crown][SCrown] | ![Bronze crown][BCrown] |', limit=4)
@@ -105,6 +112,7 @@ def get_placements():
     
     return all_rankings
 
+
 def extract_tables(file, header, limit=0):
     tables = []
     table_rows = []
@@ -130,6 +138,7 @@ def extract_tables(file, header, limit=0):
     
     return tables
 
+
 def clean_up_country(country):
     country = country.replace('*', '')
     
@@ -144,6 +153,7 @@ def clean_up_country(country):
     
     return country
 
+
 def generate_attendance_table(tournament, country_participations):
     table = []
     
@@ -154,18 +164,14 @@ def generate_attendance_table(tournament, country_participations):
     instalments = get_instalments(tournament)
     
     for instalment in instalments:
-        link = instalment
-        if tournament == 'MWC' and ('2014' in instalment or '2015' in instalment):
-            link = link[:4]
-        
-        header += f' [{instalment}](/wiki/Tournaments/{tournament}/{link}) |'
+        header += f' [{instalment}](/wiki/Tournaments/{instalment_to_directory(tournament, instalment)}) |'
         columns += ' :-: |'
         total += f' {len([country for country in country_participations if instalment in country_participations[country]])} |'
     
     table.append(header + '\n')
     table.append(columns + '\n')
     
-    for country in sorted(country_participations):
+    for country in sorted(country_participations, key=lambda c: c.split('}:: ')[-1]):
         row = f'| {country} |'
         for instalment in instalments:
             row += f' ![][{str(instalment in country_participations[country]).lower()}] |'
@@ -174,6 +180,7 @@ def generate_attendance_table(tournament, country_participations):
     table.append(total + '\n')
     
     return table
+
 
 def generate_ranking_table(all_rankings):
     table = ['| Rank | Country | ![][GCrown] | ![][SCrown] | ![][BCrown] |\n', '| :-: | :-- | :-: | :-: | :-: |\n']
@@ -189,7 +196,10 @@ def generate_ranking_table(all_rankings):
     
     return table
 
-def write_to_file(all_data, ranking_data):
+
+# all_tournaments = dict containing tournament: country_participations
+# all_rankings = list returned by get_placements
+def write_to_file(all_tournaments, all_rankings):
     ctpiot = TOURNAMENTS_PATH + 'Countries_that_participated_in_osu!_tournaments/en.md'
     
     original = []
@@ -207,11 +217,11 @@ def write_to_file(all_data, ranking_data):
             state += 1
             if state < 10:
                 i = int((state - 1)/2) # game mode/total
-                new.extend(generate_ranking_table(ranking_data[i]))
+                new.extend(generate_ranking_table(all_rankings[i]))
             else:
                 i = int((state - 1)/2 - 5) # game mode
-                key = list(all_data)[i]
-                new.extend(generate_attendance_table(key, all_data[key]))
+                tournament = list(all_tournaments)[i]
+                new.extend(generate_attendance_table(tournament, all_tournaments[tournament]))
         if state%2 != 0 and not line.startswith('|'):
             state += 1
         
@@ -220,3 +230,9 @@ def write_to_file(all_data, ranking_data):
     
     with open(ctpiot, 'w', encoding='utf-8') as f:
         f.writelines(new)
+
+
+all_tournaments = {tournament:get_participations(tournament) for tournament in OFFICIAL_TOURNAMENTS}
+all_rankings = get_placements()
+
+write_to_file(all_tournaments, all_rankings)
