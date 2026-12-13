@@ -10,6 +10,54 @@ def read_table_row(line):
     return [s.strip() for s in line.split('|') if len(s) > 0]
 
 
+# Extracts all tables with a certain header from a given file and stores them in a list
+# Each table itself is stored as a list containing its rows
+def extract_tables(file, header, limit=0):
+    tables = []
+    table_rows = []
+    table = False
+    
+    with open(file, encoding='utf-8') as f:
+        for line in f.readlines():
+            # Find beginning of table
+            if line == header + '\n':
+                table = True
+            
+            # Find end of table
+            if not line.startswith('|'):
+                table = False
+                
+                if len(table_rows) > 0:
+                    tables.append(table_rows[2:])
+                    if len(tables) == limit:
+                        break
+                
+                table_rows = []
+            
+            if table:
+                table_rows.append(line)
+    
+    return tables
+
+
+# Converts a country's name as listed in the tournament articles to its clean name
+def clean_up_country(country):
+    country = country.replace('*', '')
+    
+    if country.endswith(' A') or country.endswith(' B'):
+        country = country[:-2]
+    
+    # Both Czech Republic/Czechia and Türkiye/Turkey are used in various tournament articles, but should be combined for this article
+    
+    if country == 'Czech Republic':
+        country = 'Czechia'
+    
+    if country == 'Türkiye':
+        country = 'Turkey'
+    
+    return country
+
+
 # Returns a sorted list of all instalments in an official tournament
 def get_instalments(tournament):
     instalments = [file for file in os.listdir(TOURNAMENTS_PATH + tournament) if '.' not in file]
@@ -85,6 +133,36 @@ def get_participations(tournament):
     return country_participations
 
 
+# For a given official tournament, generates the corresponding attendance table (as a list containing its rows) for the article
+# country_participations must be a dict as returned by get_participations
+def generate_attendance_table(tournament, country_participations):
+    table = []
+    
+    header = '| Country |'
+    columns = '| :-- |'
+    total = '| **Total** |'
+    
+    instalments = get_instalments(tournament)
+    
+    for instalment in instalments:
+        header += f' [{instalment}](/wiki/Tournaments/{instalment_to_directory(tournament, instalment)}) |'
+        columns += ' :-: |'
+        total += f' {len([country for country in country_participations if instalment in country_participations[country]])} |'
+    
+    table.append(header + '\n')
+    table.append(columns + '\n')
+    
+    for country in sorted(country_participations, key=lambda c: c.split('}:: ')[-1]):
+        row = f'| {country} |'
+        for instalment in instalments:
+            row += f' ![][{str(instalment in country_participations[country]).lower()}] |'
+        table.append(row + '\n')
+    
+    table.append(total + '\n')
+    
+    return table
+
+
 # Returns a list containing five dicts, which store how often each country appeared in the top 3 of each official tournament (and overall)
 def get_placements():
     tables = extract_tables(TOURNAMENTS_PATH + 'en.md', '| Name | Start | End | ![Gold crown][GCrown] | ![Silver crown][SCrown] | ![Bronze crown][BCrown] |', limit=4)
@@ -119,84 +197,6 @@ def get_placements():
     all_rankings.insert(0, general_ranking)
     
     return all_rankings
-
-
-# Extracts all tables with a certain header from a given file and stores them in a list
-# Each table itself is stored as a list containing its rows
-def extract_tables(file, header, limit=0):
-    tables = []
-    table_rows = []
-    table = False
-    
-    with open(file, encoding='utf-8') as f:
-        for line in f.readlines():
-            # Find beginning of table
-            if line == header + '\n':
-                table = True
-            
-            # Find end of table
-            if not line.startswith('|'):
-                table = False
-                
-                if len(table_rows) > 0:
-                    tables.append(table_rows[2:])
-                    if len(tables) == limit:
-                        break
-                
-                table_rows = []
-            
-            if table:
-                table_rows.append(line)
-    
-    return tables
-
-
-# Converts a country's name as listed in the tournament articles to its clean name
-def clean_up_country(country):
-    country = country.replace('*', '')
-    
-    if country.endswith(' A') or country.endswith(' B'):
-        country = country[:-2]
-    
-    # Both Czech Republic/Czechia and Türkiye/Turkey are used in various tournament articles, but should be combined for this article
-    
-    if country == 'Czech Republic':
-        country = 'Czechia'
-    
-    if country == 'Türkiye':
-        country = 'Turkey'
-    
-    return country
-
-
-# For a given official tournament, generates the corresponding attendance table (as a list containing its rows) for the article
-# country_participations must be a dict as returned by get_participations
-def generate_attendance_table(tournament, country_participations):
-    table = []
-    
-    header = '| Country |'
-    columns = '| :-- |'
-    total = '| **Total** |'
-    
-    instalments = get_instalments(tournament)
-    
-    for instalment in instalments:
-        header += f' [{instalment}](/wiki/Tournaments/{instalment_to_directory(tournament, instalment)}) |'
-        columns += ' :-: |'
-        total += f' {len([country for country in country_participations if instalment in country_participations[country]])} |'
-    
-    table.append(header + '\n')
-    table.append(columns + '\n')
-    
-    for country in sorted(country_participations, key=lambda c: c.split('}:: ')[-1]):
-        row = f'| {country} |'
-        for instalment in instalments:
-            row += f' ![][{str(instalment in country_participations[country]).lower()}] |'
-        table.append(row + '\n')
-    
-    table.append(total + '\n')
-    
-    return table
 
 
 # For a given official tournament (or overall), generates the corresponding ranking table (as a list containing its rows) for the article
