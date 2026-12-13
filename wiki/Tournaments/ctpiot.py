@@ -78,7 +78,7 @@ def get_instalments(tournament):
         for instalment in ['2015_4K', '2014_7K', '2014_4K']:
             instalments.insert(0, instalment)
         
-        return instalments
+        return [instalment.replace('_', ' ') for instalment in instalments]
     
     instalments.sort(key=lambda instalment: int(instalment))
     
@@ -93,7 +93,7 @@ def get_instalments(tournament):
 def instalment_to_directory(tournament, instalment):
     if tournament == 'MWC' and ('2014' in instalment or '2015' in instalment):
         return f'{tournament}/{instalment[:4]}'
-    return f'{tournament}/{instalment}'
+    return tournament + '/' + instalment.replace(' ', '_')
 
 
 # For a given official tournament, returns a dict containing all countries that participated and which instalments they participated in
@@ -102,7 +102,7 @@ def get_participations(tournament):
     
     # Skip MWC 2014 7K because it doesn't have its own article
     for instalment in get_instalments(tournament):
-        if instalment == '2014_7K':
+        if instalment == '2014 7K':
             continue
         
         file = TOURNAMENTS_PATH + f'{instalment_to_directory(tournament, instalment)}/en.md'
@@ -111,7 +111,7 @@ def get_participations(tournament):
         # Fetch all participants tables (there's only one, except for MWC 2014)
         for i in range(len(participants_tables)):
             if i == 1:
-                instalment = '2014_7K'
+                instalment = '2014 7K'
             
             participants = participants_tables[i]
             
