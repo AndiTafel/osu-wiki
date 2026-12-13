@@ -5,15 +5,17 @@ OFFICIAL_TOURNAMENTS = ['OWC', 'TWC', 'CWC', 'MWC']
 COUNTRIES_TO_EXCLUDE = ['Argentina/Colombia', 'Austria - Germany', 'Brazil-Chile', 'Czech Republic/Poland', 'Denmark-Norway', 'El Salvador-Venezuela', 'Italy-Netherlands', 'Russian Federation/Ukraine', 'TBD']
 
 
+# Extracts the contents from a single row in a table and returns them as a list
 def read_table_row(line):
     return [s.strip() for s in line.split('|') if len(s) > 0]
 
 
+# Returns a sorted list of all instalments in an official tournament
 def get_instalments(tournament):
     instalments = [file for file in os.listdir(TOURNAMENTS_PATH + tournament) if '.' not in file]
     
-    # exclude tournaments that don't have a participants list yet (registration phase)
-    # this also excludes CWC #1 because it wasn't country-based (excluded in this article)
+    # Exclude tournaments that don't have a participants list yet (registration phase)
+    # This also excludes CWC #1 because it wasn't country-based (excluded in this article)
     instalments = [file for file in instalments if len(extract_tables(TOURNAMENTS_PATH + f'{tournament}/{file}/en.md', '|  | Country | Members |')) > 0]
     
     if tournament == 'MWC':
@@ -24,7 +26,7 @@ def get_instalments(tournament):
         # 7K world cups take place before 4K
         instalments.sort(key=lambda instalment: (instalment[:4], '4K' in instalment))
         
-        # except for MWC 2014
+        # Except for MWC 2014
         for instalment in ['2015_4K', '2014_7K', '2014_4K']:
             instalments.insert(0, instalment)
         
@@ -39,15 +41,18 @@ def get_instalments(tournament):
     return instalments
 
 
+# A bit annoying that MWC 2014 4K and 7K are documented in the same article
 def instalment_to_directory(tournament, instalment):
     if tournament == 'MWC' and ('2014' in instalment or '2015' in instalment):
         return f'{tournament}/{instalment[:4]}'
     return f'{tournament}/{instalment}'
 
 
+# For a given official tournament, returns a dict containing all countries that participated and which instalments they participated in
 def get_participations(tournament):
     country_participations = {}
     
+    # Skip MWC 2014 7K because it doesn't have its own article
     for instalment in get_instalments(tournament):
         if instalment == '2014_7K':
             continue
@@ -55,6 +60,7 @@ def get_participations(tournament):
         file = TOURNAMENTS_PATH + f'{instalment_to_directory(tournament, instalment)}/en.md'
         participants_tables = extract_tables(file, '|  | Country | Members |', limit=2)
         
+        # Fetch all participants tables (there's only one, except for MWC 2014)
         for i in range(len(participants_tables)):
             if i == 1:
                 instalment = '2014_7K'
@@ -79,6 +85,7 @@ def get_participations(tournament):
     return country_participations
 
 
+# Returns a list containing five dicts, which store how often each country appeared in the top 3 of each official tournament (and overall)
 def get_placements():
     tables = extract_tables(TOURNAMENTS_PATH + 'en.md', '| Name | Start | End | ![Gold crown][GCrown] | ![Silver crown][SCrown] | ![Bronze crown][BCrown] |', limit=4)
     all_rankings = []
@@ -90,6 +97,7 @@ def get_placements():
         for line in table:
             row = read_table_row(line)
             
+            # Excluding this one like in get_instalments
             if row[0] == '[Catch the Beat World Cup](CWC/1)':
                 continue
             
@@ -113,6 +121,8 @@ def get_placements():
     return all_rankings
 
 
+# Extracts all tables with a certain header from a given file and stores them in a list
+# Each table itself is stored as a list containing its rows
 def extract_tables(file, header, limit=0):
     tables = []
     table_rows = []
@@ -120,9 +130,11 @@ def extract_tables(file, header, limit=0):
     
     with open(file, encoding='utf-8') as f:
         for line in f.readlines():
+            # Find beginning of table
             if line == header + '\n':
                 table = True
             
+            # Find end of table
             if not line.startswith('|'):
                 table = False
                 
@@ -139,21 +151,26 @@ def extract_tables(file, header, limit=0):
     return tables
 
 
+# Converts a country's name as listed in the tournament articles to its clean name
 def clean_up_country(country):
     country = country.replace('*', '')
     
     if country.endswith(' A') or country.endswith(' B'):
         country = country[:-2]
     
-    if country == 'Türkiye':
-        country = 'Turkey'
+    # Both Czech Republic/Czechia and Türkiye/Turkey are used in various tournament articles, but should be combined for this article
     
     if country == 'Czech Republic':
         country = 'Czechia'
     
+    if country == 'Türkiye':
+        country = 'Turkey'
+    
     return country
 
 
+# For a given official tournament, generates the corresponding attendance table (as a list containing its rows) for the article
+# country_participations must be a dict as returned by get_participations
 def generate_attendance_table(tournament, country_participations):
     table = []
     
@@ -182,14 +199,16 @@ def generate_attendance_table(tournament, country_participations):
     return table
 
 
-def generate_ranking_table(all_rankings):
+# For a given official tournament (or overall), generates the corresponding ranking table (as a list containing its rows) for the article
+# country_placements must be a dict as contained in a list returned by get_placements
+def generate_ranking_table(country_placements):
     table = ['| Rank | Country | ![][GCrown] | ![][SCrown] | ![][BCrown] |\n', '| :-: | :-- | :-: | :-: | :-: |\n']
     rank = 1
     
-    for country in sorted(all_rankings, key=lambda c: [-i for i in all_rankings[c]]):
+    for country in sorted(country_placements, key=lambda c: [-i for i in country_placements[c]]):
         row = f'| {rank} | {country} |'
         for i in range(3):
-            n = all_rankings[country][i]
+            n = country_placements[country][i]
             row += f' {n if n > 0 else str()} |'
         rank += 1
         table.append(row + '\n')
@@ -197,8 +216,9 @@ def generate_ranking_table(all_rankings):
     return table
 
 
-# all_tournaments = dict containing tournament: country_participations
-# all_rankings = list returned by get_placements
+# Given the participation and placement data for all countries and official tournaments, writes these contents to the article
+# all_tournaments must be a dict containing a country_participations dict (as returned by get_participations) for each official tournament
+# all_rankings must be a list as returned by get_placements
 def write_to_file(all_tournaments, all_rankings):
     ctpiot = TOURNAMENTS_PATH + 'Countries_that_participated_in_osu!_tournaments/en.md'
     
@@ -232,7 +252,8 @@ def write_to_file(all_tournaments, all_rankings):
         f.writelines(new)
 
 
-# osu-wiki path can be specified as first argument. if nothing is specified, the script assumes it is located in the osu-wiki clone's root directory
+# osu-wiki path can be specified as the first argument
+# If nothing is specified, the script assumes it's located in the osu-wiki clone's root directory
 if len(sys.argv) > 1:
     TOURNAMENTS_PATH = f'{sys.argv[1]}/{TOURNAMENTS_PATH}'
 
