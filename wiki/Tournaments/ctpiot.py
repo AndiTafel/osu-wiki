@@ -12,6 +12,10 @@ def read_table_row(line):
 def get_instalments(tournament):
     instalments = [file for file in os.listdir(TOURNAMENTS_PATH + tournament) if '.' not in file]
     
+    # exclude tournaments that don't have a participants list yet (registration phase)
+    # this also excludes CWC #1 because it wasn't country-based (excluded in this article)
+    instalments = [file for file in instalments if len(extract_tables(TOURNAMENTS_PATH + f'{tournament}/{file}/en.md', '|  | Country | Members |')) > 0]
+    
     if tournament == 'MWC':
         # 2014 was split into 4K and 7K, 2015 only had 4K
         for instalment in ['2014', '2015']:
@@ -27,10 +31,6 @@ def get_instalments(tournament):
         return instalments
     
     instalments.sort(key=lambda instalment: int(instalment))
-    
-    if tournament == 'CWC':
-        # wasn't country-based, therefore omitted from this article
-        instalments.remove('1')
     
     if tournament == 'TWC':
         instalments.remove('3')
