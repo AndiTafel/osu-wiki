@@ -253,7 +253,7 @@ def write_to_file(all_tournaments, all_rankings):
 
 
 # osu-wiki path can be specified as the first argument
-# If nothing is specified, the script assumes it's located in the osu-wiki clone's root directory
+# If nothing is specified, the script assumes it's being run from within the osu-wiki clone's root directory
 if len(sys.argv) > 1:
     TOURNAMENTS_PATH = f'{sys.argv[1]}/{TOURNAMENTS_PATH}'
 
@@ -261,3 +261,5 @@ all_tournaments = {tournament:get_participations(tournament) for tournament in O
 all_rankings = get_placements()
 
 write_to_file(all_tournaments, all_rankings)
+
+print('Successfully updated Tournaments/Countries_that_participated_in_osu!_tournaments/en.md')
