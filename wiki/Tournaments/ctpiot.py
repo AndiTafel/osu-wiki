@@ -1,6 +1,6 @@
-import os
+import os, sys
 
-TOURNAMENTS_PATH = ''
+TOURNAMENTS_PATH = 'wiki/Tournaments/'
 OFFICIAL_TOURNAMENTS = ['OWC', 'TWC', 'CWC', 'MWC']
 COUNTRIES_TO_EXCLUDE = ['Argentina/Colombia', 'Austria - Germany', 'Brazil-Chile', 'Czech Republic/Poland', 'Denmark-Norway', 'El Salvador-Venezuela', 'Italy-Netherlands', 'Russian Federation/Ukraine', 'TBD']
 
@@ -231,6 +231,10 @@ def write_to_file(all_tournaments, all_rankings):
     with open(ctpiot, 'w', encoding='utf-8') as f:
         f.writelines(new)
 
+
+# osu-wiki path can be specified as first argument. if nothing is specified, the script assumes it is located in the osu-wiki clone's root directory
+if len(sys.argv) > 1:
+    TOURNAMENTS_PATH = f'{sys.argv[1]}/{TOURNAMENTS_PATH}'
 
 all_tournaments = {tournament:get_participations(tournament) for tournament in OFFICIAL_TOURNAMENTS}
 all_rankings = get_placements()
