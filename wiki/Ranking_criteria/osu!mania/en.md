@@ -93,7 +93,7 @@ Overall rules and guidelines apply to every kind of osu!mania difficulty. Rhythm
 
 ### Spread
 
-#### Rules 
+#### Rules
 
 The following list covers where the [spread](/wiki/Beatmap/Difficulty_spread) of a mapset must start, depending on the durations listed below. When a mapset contains difficulties with different durations, the shortest difficulty in the mapset will determine the required spread.
 
