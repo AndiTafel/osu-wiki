@@ -1,5 +1,4 @@
 ---
-stub: true
 tags:
   - auto pilot
   - autopilot
@@ -7,13 +6,31 @@ tags:
   - mod
   - game modifier
   - Spielmodifikation
-outdated_translation: true
-outdated_since: f1bce473995e32a0c1e9942e01e1335b4a38f7fc
 ---
 
 # Autopilot (Mod)
 
-![AP Modsymbol](/wiki/shared/mods/AP.png "Auto Pilot (AP) Modsymbol")
+::: Infobox
+
+<!-- lint ignore heading-increment -->
+
+#### Autopilot
+
+![Autopilot Modsymbol](/wiki/shared/mods/AP.png)
+
+*Dein Cursor wird automatisch bewegt - du musst nur noch klicken. \*\* UNGEWERTET \*\**
+
+|  |  |
+| :-- | :-- |
+| Akronym | AP |
+| Typ | Sonstige |
+| Standard-Tastenkürzel | `X` |
+| Spielmodi | ![][osu!] |
+| Score-Multiplikator | `0.00x` |
+| Status | Nicht gerankt |
+| Inkompatible Mods | [No Fail (NF)](/wiki/Gameplay/Game_modifier/No_Fail), [Sudden Death (SD)](/wiki/Gameplay/Game_modifier/Sudden_Death), [Perfect (PF)](/wiki/Gameplay/Game_modifier/Perfect), [Relax (RL)](/wiki/Gameplay/Game_modifier/Relax), [Spun Out (SO)](/wiki/Gameplay/Game_modifier/Spun_Out), [Auto (AT)](/wiki/Gameplay/Game_modifier/Auto), [Cinema (CM)](/wiki/Gameplay/Game_modifier/Cinema) |
+
+:::
 
 ::: alert-note
 **Anmerkung:** Für die [lazer-Version](/wiki/Client/Release_stream/Lazer) des Artikels, siehe [Autopilot (lazer-Mod)](/wiki/Gameplay/Game_modifier/Autopilot_(lazer))
@@ -27,14 +44,11 @@ outdated_since: f1bce473995e32a0c1e9942e01e1335b4a38f7fc
 **Anmerkung:** Nicht zu verwechseln mit [Auto (Mod)](/wiki/Gameplay/Game_modifier/Auto).
 :::
 
-## Übersicht
+[osu! Autopilot Screenshot](img/autopilot.jpg "Screenshot einer osu!-Beatmap mit der Mod Autopilot")
 
-- Abkürzung: AP
-- Typ: Sonstige
-- Score-Multiplikator: 0,00x
-- Standard-Tastenkürzel: `X`
-- Untertitel: `Dein Cursor wird automatisch bewegt - du musst nur noch klicken. ** UNGEWERTET **`
-- Kompatible Spielmodi: ![][osu!]
+Die Mod **Autopilot (AP)** ist eine Spielmodifikation für den Spielmodus [osu!](/wiki/Game_mode/osu!), die die Steuerung des Cursors übernimmt und dem Spieler nur das Tippen überlässt. Spiele mit der Autopilot-Mod sind nicht gerankt und werden nicht in der lokalen Rangliste gespeichert.
+
+Während des Spiels bewegt sich der Cursor direkt zur Mitte des nächsten [Hit-Objekts](/wiki/Gameplay/Hit_object). Der Spieler ist nicht in der Lage, den Cursor selbst zu bewegen, außer auf dem Pausenbildschirm. ...
 
 ## Beschreibung
 
